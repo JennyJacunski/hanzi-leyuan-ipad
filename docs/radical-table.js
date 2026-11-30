@@ -24,12 +24,18 @@
  *     the list with that 偏旁 (char-info.js), grouped by structure, with
  *     📝 生成描红练习 and 上一个 / 下一个;
  *   - the teacher's editor: paste a whole list in the format above (shown
- *     first, saved only after 保存), or change, add, move or delete rows.
+ *     first, saved only after 保存), or change, add, move or delete rows;
+ *   - characters moved out of one 偏旁's page by the teacher (移出这一页 on
+ *     a card, card-tags.js draws the button): OVERLAY.radicalHidden =
+ *       { '<row id>': ['吃'], '=<偏旁>': [...] }  (a row of the table, or one
+ *     of the other 偏旁). A moved-out 例字 also leaves the row's 例字. The
+ *     page lists them for teachers with 放回; writing one into the row's 例字
+ *     again also brings it back. Other pages are never affected.
  * A character belongs to a 偏旁 when its radical in char-info.js is one of
  * the 偏旁's forms (so 手 and 扌 together cover 拿 and 打). 例字 not in the
  * character list are shown as text, marked, and never added automatically.
- * It must not: change tags (tag-tools.js), add or delete characters, or
- * change how a character card draws.
+ * It must not: change tags (tag-tools.js, card-tags.js), add or delete
+ * characters, or change how a character card draws.
  *
  * Why the list is read from the data tag: as in tracing-sets.js, the page's
  * own loading code keeps only the fields it knows.
@@ -123,16 +129,24 @@
 
   /* ---- the data ---------------------------------------------------------------- */
   (function restore() {
-    var list = null;
+    var list = null, hiddenMap = null;
     try {
       var tag = document.getElementById('overlay-data');
       var raw = tag && tag.textContent.trim() ? JSON.parse(tag.textContent) : {};
       if (Array.isArray(raw.radicalTable)) list = raw.radicalTable;
+      if (raw.radicalHidden && typeof raw.radicalHidden === 'object') hiddenMap = raw.radicalHidden;
     } catch (e) { console.error('偏旁总表读取失败', e); }
     if (!list) list = parseText(STARTER).rows.map(function (r) { r.id = newId(); return r; });
     O().radicalTable = list.filter(function (r) { return r && r.id && r.forms && r.forms.length; });
+    var clean = {};
+    Object.keys(hiddenMap || {}).forEach(function (k) {
+      if (Array.isArray(hiddenMap[k]) && hiddenMap[k].length) clean[k] = uniq(hiddenMap[k].filter(function (c) { return typeof c === 'string' && c; }));
+    });
+    O().radicalHidden = clean;
   })();
   function table() { return O().radicalTable || (O().radicalTable = []); }
+  function hiddenAll() { return O().radicalHidden || (O().radicalHidden = {}); }
+  function hiddenOf(id) { return hiddenAll()[id] || []; }
   function findEntry(id) { return table().filter(function (r) { return r.id === id; })[0] || null; }
 
   /* Every character that has a card: the app's own list, then the teacher's. */
@@ -150,28 +164,35 @@
     var set = matchSet(forms);
     return (lib || libraryChars()).filter(function (ch) { return set[radicalOfChar(ch)]; });
   }
-  /* 偏旁 found in the character list that no row of the table covers. */
+  /* 偏旁 found in the character list that no row of the table covers.
+     `count`: characters on its page (moved-out ones not counted). */
   function others(lib) {
     lib = lib || libraryChars();
     var covered = {};
     table().forEach(function (r) { Object.keys(matchSet(r.forms)).forEach(function (f) { covered[f] = true; }); });
+    var all = {};
+    lib.forEach(function (ch) { var r = radicalOfChar(ch); if (r && !covered[r]) (all[r] = all[r] || []).push(ch); });
     var count = {};
-    lib.forEach(function (ch) { var r = radicalOfChar(ch); if (r && !covered[r]) count[r] = (count[r] || 0) + 1; });
-    return Object.keys(count).sort(function (a, b) { return count[b] - count[a] || a.localeCompare(b, 'zh-Hans-CN'); })
+    Object.keys(all).forEach(function (r) {
+      var gone = hiddenOf('=' + r);
+      count[r] = all[r].filter(function (ch) { return gone.indexOf(ch) < 0; }).length;
+    });
+    return Object.keys(all).sort(function (a, b) { return count[b] - count[a] || all[b].length - all[a].length || a.localeCompare(b, 'zh-Hans-CN'); })
       .map(function (r) { return { form: r, count: count[r] }; });
   }
   function hasAny() { return table().length > 0 || libraryChars().length > 0; }
 
-  /* A page: {key, forms, name, category, examples, entry} or null. */
+  /* A page: {key, id, forms, name, category, examples, entry} or null.
+     `id`: where its moved-out characters are kept (row id, or '=<偏旁>'). */
   function pageFor(key) {
     if (!key || key.indexOf(PREFIX) !== 0) return null;
     var rest = key.slice(PREFIX.length);
     if (rest.charAt(0) === '=') {
       var f = rest.slice(1);
-      return f ? { key: key, forms: [f], name: SPECIAL_NAME[f] || '', category: '', examples: [], entry: null } : null;
+      return f ? { key: key, id: '=' + f, forms: [f], name: SPECIAL_NAME[f] || '', category: '', examples: [], entry: null } : null;
     }
     var e = findEntry(rest);
-    return e ? { key: key, forms: e.forms, name: e.name || '', category: e.category || '', examples: e.examples || [], entry: e } : null;
+    return e ? { key: key, id: e.id, forms: e.forms, name: e.name || '', category: e.category || '', examples: e.examples || [], entry: e } : null;
   }
   function pageKeys() {
     return table().map(function (r) { return PREFIX + r.id; })
@@ -182,9 +203,9 @@
 
   /* The page's characters in order, with where each structure group starts. */
   function layout(p) {
-    var lib = libraryChars();
-    var ex = p.examples.filter(hasCard);
-    var rest = charsFor(p.forms, lib).filter(function (ch) { return ex.indexOf(ch) < 0; });
+    var lib = libraryChars(), gone = hiddenOf(p.id);
+    var ex = p.examples.filter(function (ch) { return hasCard(ch) && gone.indexOf(ch) < 0; });
+    var rest = charsFor(p.forms, lib).filter(function (ch) { return ex.indexOf(ch) < 0 && gone.indexOf(ch) < 0; });
     var groups = {};
     rest.forEach(function (ch) {
       var info = W.CHAR_INFO[ch];
@@ -243,7 +264,10 @@
     '.rt-rows tr.rt-focus td{background:rgba(46,139,87,0.10);}' +
     '.rt-rows .rt-act{white-space:nowrap;}' +
     '.rt-rows .rt-act button{padding:4px 8px;}' +
-    '.rt-editor-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}';
+    '.rt-editor-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}' +
+    '.rt-hidden{margin:0 0 10px;font-size:14px;color:var(--ink-soft);display:flex;flex-wrap:wrap;align-items:center;gap:6px;}' +
+    '.rt-hidden button{font-family:"Kaiti SC","STKaiti",KaiTi,serif;font-size:18px;}' +
+    '.rt-hidden button small{font-family:system-ui,sans-serif;font-size:12px;margin-left:4px;}';
   document.head.appendChild(style);
 
   /* ---- the overview ------------------------------------------------------------ */
@@ -251,7 +275,9 @@
   var focusId = '';
 
   function cardHtml(r, lib) {
-    var n = charsFor(r.forms, lib).length;
+    var gone = hiddenOf(r.id);
+    var n = uniq(charsFor(r.forms, lib).concat((r.examples || []).filter(hasCard)))
+      .filter(function (ch) { return gone.indexOf(ch) < 0; }).length;
     var ex = (r.examples || []).map(function (c) {
       return hasCard(c) ? esc(c) : '<span class="rt-missing" title="字库里还没有">' + esc(c) + '</span>';
     }).join('');
@@ -376,10 +402,69 @@
     });
     if (problems.length) { setStatus(problems.join('；'), true); return false; }
     O().radicalTable = rows;
+    tidyHidden(rows);
     editing = null;
     W.queueSave();
     rerender();
     return true;
+  }
+
+  /* After the table is saved: a row that now takes over one of the other 偏旁
+     takes its moved-out characters; a character written into a row's 例字
+     comes back; lists of deleted rows go. */
+  function tidyHidden(rows) {
+    var all = hiddenAll(), out = {};
+    rows.forEach(function (r) {
+      var list = (all[r.id] || []).slice();
+      r.forms.forEach(function (f) { (all['=' + f] || []).forEach(function (c) { if (list.indexOf(c) < 0) list.push(c); }); });
+      list = list.filter(function (c) { return r.examples.indexOf(c) < 0; });
+      if (list.length) out[r.id] = list;
+    });
+    var covered = {};
+    rows.forEach(function (r) { Object.keys(matchSet(r.forms)).forEach(function (f) { covered[f] = true; }); });
+    Object.keys(all).forEach(function (k) {
+      if (k.charAt(0) === '=' && !covered[k.slice(1)] && all[k].length) out[k] = all[k];
+    });
+    O().radicalHidden = out;
+  }
+
+  /* ---- 移出这一页 / 放回 (teachers) ---------------------------------------------- */
+  function cardWord(ch) {
+    var n = W.getCardsForChar(ch).length;
+    return n > 1 ? '（“' + ch + '”的 ' + n + ' 张卡片会一起移走）' : '';
+  }
+  function removeFromPage(ch) {
+    var p = current();
+    if (!p || pageChars(p).indexOf(ch) < 0) return;
+    W.openConfirmModal('移出这一页？',
+      '把“' + ch + '”从“' + titleOf(p) + '”这一页移走' + cardWord(ch) + '。字卡本身不删，每周生字、年级、标签里的“' + ch +
+      '”都不受影响。移走以后可以在这一页上方点“放回”。', '移走', function (ok) {
+        if (!ok) return;
+        removeNow(p, ch);
+      });
+  }
+  function removeNow(p, ch) {
+    if (p.entry) {
+      var i = (p.entry.examples || []).indexOf(ch);
+      if (i >= 0) p.entry.examples.splice(i, 1);
+    }
+    var all = hiddenAll(), list = all[p.id] || (all[p.id] = []);
+    if (list.indexOf(ch) < 0) list.push(ch);
+    W.queueSave();
+    rerender();
+  }
+  function putBack(ch) {
+    var p = current();
+    if (!p) return;
+    var all = hiddenAll(), list = all[p.id] || [];
+    var i = list.indexOf(ch);
+    if (i < 0) return;
+    list.splice(i, 1);
+    if (!list.length) delete all[p.id];
+    // a character that is on this page only as a 例字 goes back into the 例字
+    if (p.entry && charsFor(p.forms).indexOf(ch) < 0 && hasCard(ch) && p.entry.examples.indexOf(ch) < 0) p.entry.examples.push(ch);
+    W.queueSave();
+    rerender();
   }
 
   function onEditorClick(e) {
@@ -441,6 +526,7 @@
       '<div class="tag-section-title"><span class="rg-radical" id="rt-sec-forms"></span><h2 id="rt-sec-name"></h2><span class="count-pill" id="rt-sec-count"></span></div>' +
       '<p class="tag-section-note" id="rt-sec-cat"></p>' +
       '<p class="rt-section-ex" id="rt-sec-ex"></p>' +
+      '<div class="rt-hidden" id="rt-sec-hidden" hidden></div>' +
       '<div class="tag-section-actions">' +
         '<button class="btn" id="rt-tracing" type="button">📝 生成描红练习</button>' +
         '<button class="btn" id="rt-edit-btn" type="button">✏️ 修改偏旁表</button>' +
@@ -461,6 +547,10 @@
     });
     ['rt-prev', 'rt-next'].forEach(function (id) {
       el(id).addEventListener('click', function () { if (el(id).dataset.key) W.TagTools.open(el(id).dataset.key); });
+    });
+    el('rt-sec-hidden').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rt-putback]');
+      if (b && W.teacherMode) putBack(b.dataset.rtPutback);
     });
     grid.addEventListener('click', function (e) {
       if (editing && e.target.closest('#rt-editor')) { onEditorClick(e); return; }
@@ -499,6 +589,11 @@
     el('rt-sec-ex').innerHTML = p.examples.length ? '例字：<span class="rt-ex">' + esc(p.examples.join(' ')) + '</span>' +
       (missing.length ? '（字库里还没有：' + esc(missing.join('、')) + '）' : '') : '';
     el('rt-sec-ex').hidden = !p.examples.length;
+    var gone = hiddenOf(p.id);
+    el('rt-sec-hidden').innerHTML = gone.length ? '移出这一页的字：' + gone.map(function (c) {
+      return '<button class="btn tiny" type="button" data-rt-putback="' + esc(c) + '" title="放回这一页">' + esc(c) + '<small>↩ 放回</small></button>';
+    }).join('') : '';
+    el('rt-sec-hidden').hidden = !gone.length || !W.teacherMode;
     var filtered = !!W.learnState.query;
     el('rt-tracing').hidden = filtered;
     el('rt-tracing').disabled = !chars.length;
@@ -566,5 +661,9 @@
     charsFor: function (forms) { return charsFor(forms); },
     others: function () { return others(); },
     edit: startEditing,
+    hidden: function () { var p = current(); return p ? hiddenOf(p.id).slice() : []; },
+    removeFromPage: removeFromPage,
+    removeNow: function (ch) { var p = current(); if (p) removeNow(p, ch); },
+    putBack: putBack,
   };
 })();
