@@ -1,6 +1,6 @@
 'use strict';
 /*
- * card-tags.js — two teacher buttons under every character card on 学习
+ * card-tags.js — teacher buttons under every character card on 学习
  * (decided 2026-11-30):
  *
  *   🏷 标签        on every card (全部生字 and 每周生字): a window listing all the teacher's 标签,
@@ -10,6 +10,9 @@
  *   移出这一页     only on a 标签's page (takes the character out of that
  *                  标签) and on a 偏旁's page (radical-table.js keeps it off
  *                  that page). A confirm says what happens first.
+ *   📝 描红        on every card (1.2.12, teachers only): the tracing window
+ *                  (tracing-ui.js) with just this character, to save as PDF
+ *                  or print.
  *
  * A 标签 holds characters, not single cards: a character with two readings
  * goes in and out with both cards. A teacher-added character taken out of
@@ -82,6 +85,7 @@
       var row = document.createElement('div');
       row.className = 'ct-row';
       row.innerHTML = '<button class="btn tiny ct-tags" type="button" title="把这个字放进标签，或从标签里取出">🏷 标签</button>' +
+        (W.TracingUI ? '<button class="btn tiny ct-trace" type="button" title="只用这一个字生成描红练习，保存 PDF 或打印">📝 描红</button>' : '') +
         (kind ? '<button class="btn tiny ct-remove" type="button" title="只从这一页移走，别的地方不受影响">移出这一页</button>' : '');
       card.appendChild(row);
     });
@@ -104,6 +108,7 @@
     var ch = card && card.dataset.char;
     if (!ch) return;
     if (e.target.closest('.ct-tags')) openTagWindow(ch);
+    else if (e.target.closest('.ct-trace')) W.TracingUI.open({ chars: [ch], heading: ch, note: '', extra: {} });
     else if (e.target.closest('.ct-remove') && e.currentTarget.id === 'char-grid') removeFromPage(ch);
   }
 
