@@ -24,7 +24,8 @@
  *                                     ones the teacher added are deleted with
  *                                     it unless another tag, a week or a 自选
  *                                     描红练习 still uses them. A confirm says
- *                                     exactly what will happen first.
+ *                                     exactly what will happen first;
+ *                                     trash.js keeps a copy in 🗑 回收站.
  *
  * The 偏旁 of a 类: what the teacher set, else worked out — the radical
  * (char-info.js) most of its characters share (at least 2 characters, 60 %).
@@ -442,6 +443,8 @@
 
   function deleteTag(tag, plan) {
     var o = O();
+    // trash.js keeps a full copy first, so 回收站 → ↩ 恢复 can bring it all back
+    if (W.Trash) W.Trash.addTag(tag, plan);
     plan.removed.forEach(function (ch) {
       delete o.newCharBase[ch];
       delete o.extraReadings[ch];
@@ -468,7 +471,7 @@
     if (plan.kept.length) parts.push(plan.kept.length + ' 个老师加的字还在别的标签、每周生字或自选描红练习里用着，保留：' + plan.kept.join('、') + '。');
     if (plan.own.length) parts.push(plan.own.length + ' 个字库原有的字只移出这个标签，字本身不删。');
     if (!tag.chars.length) parts.push('这个标签里没有字。');
-    parts.push('删除后不能撤销。');
+    parts.push(W.Trash ? '删除后可以在教师工具的“🗑 回收站”里恢复。' : '删除后不能撤销。');
     W.openConfirmModal('删除这个标签？', parts.join(''), '删除', function (ok) {
       if (ok) deleteTag(tag, plan);
     });
