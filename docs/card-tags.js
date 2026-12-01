@@ -1,32 +1,27 @@
 'use strict';
 /*
- * card-tags.js — teacher buttons under every character card on 学习
- * (decided 2026-11-30):
+ * card-tags.js — the 标签 part of a card (decided 2026-11-30; moved 2026-12-01).
  *
- *   🏷 标签        on every card (全部生字 and 每周生字): a window listing all the teacher's 标签,
- *                  ticked where the character already is. Tick to put it
- *                  in, untick to take it out of that 标签 only, or write a
- *                  new 标签 name to make one and put it in. Applied on 保存.
+ * The buttons are no longer drawn on the card. They are in the card window
+ * (card-view.js), so they show only after a card is opened:
+ *
+ *   🏷 加入标签    the 🏷 window: all the teacher's 标签, ticked where the
+ *                  character already is. Tick to put it in, untick to take it
+ *                  out of that 标签 only, or write a new 标签 name to make one
+ *                  and put it in. Applied on 保存.
  *   移出这一页     only on a 标签's page (takes the character out of that
  *                  标签) and on a 偏旁's page (radical-table.js keeps it off
  *                  that page). A confirm says what happens first.
- *   📝 描红        on every card (1.2.12, teachers only): the tracing window
- *                  (tracing-ui.js) with just this character, to save as PDF
- *                  or print.
  *
  * A 标签 holds characters, not single cards: a character with two readings
  * goes in and out with both cards. A teacher-added character taken out of
  * its last 标签 and not in any week goes to “未分类” (add-chars.js); it is
  * never deleted here.
  *
- * It owns: these buttons and the 🏷 window, and putting characters into /
- * taking them out of OVERLAY.groupChars from a card.
+ * It owns: the 🏷 window, and putting characters into / taking them out of
+ * OVERLAY.groupChars.
  * It must not: delete characters or cards, change a card's pinyin, words or
- * audio, or touch weeks (每周生字).
- *
- * The buttons are always drawn and shown only with body.teacher-active, so
- * turning teacher mode on or off needs no redraw. Their clicks are caught
- * before the page's own card click (which opens the card editor).
+ * audio, touch weeks (每周生字), or draw buttons on cards.
  *
  * Opened in a normal browser (no window.desktopApp), this file does nothing.
  */
@@ -49,9 +44,6 @@
   /* ---- styles --------------------------------------------------------------- */
   var style = document.createElement('style');
   style.textContent =
-    '.ct-row{display:none;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);}' +
-    'body.teacher-active .ct-row{display:flex;}' +
-    '.ct-row .btn{font-size:13px;padding:4px 10px;}' +
     '.ct-modal{max-width:420px;text-align:left;}' +
     '.ct-modal h3{margin-bottom:6px;}' +
     '.ct-list{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow-y:auto;margin:8px 0 10px;padding:4px 0;' +
@@ -73,43 +65,6 @@
     if (W.RadicalTable && W.RadicalTable.isPage(g)) return 'radical';
     var t = W.TagTools.current();
     return t && t.real && t.key !== UNSORTED ? 'tag' : '';
-  }
-
-  /* ---- the buttons on each card -------------------------------------------- */
-  // 全部生字 (char-grid): both buttons where they apply; 每周生字 (write-char-grid): 🏷 only
-  function decorate() { decorateGrid(el('char-grid'), pageKind()); decorateGrid(el('write-char-grid'), ''); }
-  function decorateGrid(grid, kind) {
-    if (!grid) return;
-    Array.prototype.forEach.call(grid.querySelectorAll('.char-card'), function (card) {
-      if (card.querySelector('.ct-row')) return;
-      var row = document.createElement('div');
-      row.className = 'ct-row';
-      row.innerHTML = '<button class="btn tiny ct-tags" type="button" title="把这个字放进标签，或从标签里取出">🏷 标签</button>' +
-        (W.TracingUI ? '<button class="btn tiny ct-trace" type="button" title="只用这一个字生成描红练习，保存 PDF 或打印">📝 描红</button>' : '') +
-        (kind ? '<button class="btn tiny ct-remove" type="button" title="只从这一页移走，别的地方不受影响">移出这一页</button>' : '');
-      card.appendChild(row);
-    });
-  }
-
-  var pageRenderLearnGrid = W.renderLearnGrid;
-  W.renderLearnGrid = function () {
-    var r = pageRenderLearnGrid.apply(this, arguments);
-    decorate();
-    return r;
-  };
-
-  function onGridClick(e) {
-    var b = e.target.closest('.ct-row');
-    if (!b) return;
-    // the page's own click on a card opens the card editor: not for these buttons
-    e.stopPropagation();
-    if (!W.teacherMode) return;
-    var card = e.target.closest('.char-card');
-    var ch = card && card.dataset.char;
-    if (!ch) return;
-    if (e.target.closest('.ct-tags')) openTagWindow(ch);
-    else if (e.target.closest('.ct-trace')) W.TracingUI.open({ chars: [ch], heading: ch, note: '', extra: {} });
-    else if (e.target.closest('.ct-remove') && e.currentTarget.id === 'char-grid') removeFromPage(ch);
   }
 
   /* ---- 移出这一页 ------------------------------------------------------------------ */
@@ -149,13 +104,6 @@
     o.addEventListener('click', function (e) { if (e.target === o) close(); });
     el('ct-new-name').addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && o.classList.contains('active')) close(); });
-    ['char-grid', 'write-char-grid'].forEach(function (id) {
-      var grid = el(id);
-      if (grid) grid.addEventListener('click', onGridClick, true);
-    });
-    // 每周生字 is drawn by the page (and tracing-sets.js) without renderLearnGrid
-    var week = el('write-char-grid');
-    if (week && W.MutationObserver) new W.MutationObserver(function () { decorateGrid(week, ''); }).observe(week, { childList: true });
   }
 
   function openTagWindow(ch) {
@@ -212,8 +160,7 @@
   }
 
   build();
-  document.addEventListener('DOMContentLoaded', function () { build(); decorate(); });
-  decorate();
+  document.addEventListener('DOMContentLoaded', build);
 
-  W.CardTags = { tagsOf: tagsOf, setTags: setTags, openTagWindow: openTagWindow };
+  W.CardTags = { tagsOf: tagsOf, setTags: setTags, openTagWindow: openTagWindow, removeFromPage: removeFromPage, pageKind: pageKind };
 })();
