@@ -39,6 +39,8 @@
   var UNSORTED = '__unsorted__';
   var HAN = /[㐀-䶿一-鿿豈-﫿]/;
   var NEW_OPT = '__new__';
+  var NONE = '__none__';        // 不放: the grade choice that puts no week
+  var NEW_GRADE = '__newgrade__'; // ＋ 新增年级…
 
   function el(id) { return document.getElementById(id); }
   function esc(s) {
@@ -115,11 +117,11 @@
     '</div>' +
     '<div class="ac-step"><div class="ac-step-title">③ 放进每周生字（可选）</div>' +
       '<p class="t-hint">放进“学习 → 📅 每周生字”的某一周。同一个字不会在同一周里出现两次。</p>' +
-      '<div class="ac-choice"><label><input type="radio" name="ac-week" value="none" checked> 不放</label></div>' +
-      '<div class="ac-choice"><label><input type="radio" name="ac-week" value="put"> 放进</label>' +
-        '<select id="ac-grade" class="single-group-select"></select>' +
-        '<select id="ac-unit" class="single-group-select"></select><input type="text" id="ac-unit-new" placeholder="新单元，例如：第三单元">' +
-        '<select id="ac-week-select" class="single-group-select"></select><input type="text" id="ac-week-new" placeholder="新的一周，例如：第一周">' +
+      '<div class="ac-choice"><select id="ac-grade" class="single-group-select"></select><input type="text" id="ac-grade-new" placeholder="新增年级，例如：五年级">' +
+        '<span id="ac-week-fields">' +
+          '<select id="ac-unit" class="single-group-select"></select><input type="text" id="ac-unit-new" placeholder="新单元，例如：第三单元">' +
+          '<select id="ac-week-select" class="single-group-select"></select><input type="text" id="ac-week-new" placeholder="新的一周，例如：第一周">' +
+        '</span>' +
       '</div>' +
     '</div>' +
     '<div class="t-row"><button class="btn primary" id="ac-save" type="button">保存</button><span class="t-status" id="ac-status"></span></div>';
@@ -296,10 +298,16 @@
   function refreshWeekSelects(want) {
     want = want || {};
     var gradeSel = el('ac-grade'), unitSel = el('ac-unit'), weekSel = el('ac-week-select');
-    var grade = want.grade || gradeSel.value || W.lastWriteGrade || W.DEFAULT_GRADE;
-    gradeSel.innerHTML = options(W.GRADES.map(function (g) { return { value: g, label: g }; }), grade);
+    var grade = want.grade != null ? want.grade : (gradeSel.value || NONE);
+    gradeSel.innerHTML = options([{ value: NONE, label: '不放' }]
+      .concat(W.GRADES.map(function (g) { return { value: g, label: g }; }))
+      .concat([{ value: NEW_GRADE, label: '＋ 新增年级…' }]), grade);
+    grade = gradeSel.value;
+    el('ac-grade-new').style.display = grade === NEW_GRADE ? '' : 'none';
+    el('ac-week-fields').style.display = grade === NONE ? 'none' : '';
+    if (grade === NONE) return;
 
-    var units = unitsOf(grade);
+    var units = grade === NEW_GRADE ? [] : unitsOf(grade);
     var unit = want.unit != null ? want.unit : unitSel.value;
     if (unit !== NEW_OPT && units.indexOf(unit) < 0) unit = units.length ? units[0] : NEW_OPT;
     unitSel.innerHTML = options(units.map(function (u) { return { value: u, label: u || '未分组' }; })
@@ -352,9 +360,15 @@
     }
 
     // ③ which week
-    var weekMode = radio('ac-week'), grade = '', unit = '', week = '';
+    var gradeChoice = el('ac-grade').value, weekMode = gradeChoice === NONE ? 'none' : 'put';
+    var grade = '', unit = '', week = '';
     if (weekMode === 'put') {
-      grade = el('ac-grade').value;
+      grade = gradeChoice;
+      if (grade === NEW_GRADE) {
+        grade = el('ac-grade-new').value.trim();
+        if (!grade) return setStatus(status, '请写新增年级的名称，例如：五年级', true);
+        if (W.GRADES.indexOf(grade) >= 0) return setStatus(status, '“' + grade + '”已经有了，请在年级里直接选它', true);
+      }
       unit = el('ac-unit').value === NEW_OPT ? el('ac-unit-new').value.trim() : el('ac-unit').value;
       week = el('ac-week-select').value === NEW_OPT ? el('ac-week-new').value.trim() : el('ac-week-select').value;
       if (el('ac-unit').value === NEW_OPT && !unit) return setStatus(status, '请写新单元的名称，例如：第三单元', true);
@@ -394,6 +408,7 @@
 
     // ③ week
     if (weekMode === 'put') {
+      if (gradeChoice === NEW_GRADE) W.GradeGroups.add(grade);
       var units = O().writingUnits || (O().writingUnits = []);
       var target = units.filter(function (u) {
         return W.writeUnitGrade(u) === grade && (W.writeUnitGroupLabel(u) || '') === unit && (u.title || '') === week;
@@ -430,6 +445,7 @@
     renderTable();
     el('ac-tag-new').value = '';
     el('ac-tag-note').value = '';
+    el('ac-grade-new').value = '';
     el('ac-unit-new').value = '';
     el('ac-week-new').value = '';
     if (tagKey) { setRadio('ac-tag', 'old'); refreshTagSelect(tagKey); } else refreshTagSelect();
@@ -464,10 +480,9 @@
     // using a choice's own control picks that choice
     el('ac-tag-select').addEventListener('change', function () { setRadio('ac-tag', 'old'); });
     ['ac-tag-new', 'ac-tag-note'].forEach(function (id) { el(id).addEventListener('input', function () { setRadio('ac-tag', 'new'); }); });
-    el('ac-grade').addEventListener('change', function () { setRadio('ac-week', 'put'); refreshWeekSelects({ grade: el('ac-grade').value }); });
-    el('ac-unit').addEventListener('change', function () { setRadio('ac-week', 'put'); refreshWeekSelects({ unit: el('ac-unit').value }); });
-    el('ac-week-select').addEventListener('change', function () { setRadio('ac-week', 'put'); refreshWeekSelects({ unit: el('ac-unit').value, week: el('ac-week-select').value }); });
-    ['ac-unit-new', 'ac-week-new'].forEach(function (id) { el(id).addEventListener('input', function () { setRadio('ac-week', 'put'); }); });
+    el('ac-grade').addEventListener('change', function () { refreshWeekSelects({ grade: el('ac-grade').value }); });
+    el('ac-unit').addEventListener('change', function () { refreshWeekSelects({ unit: el('ac-unit').value }); });
+    el('ac-week-select').addEventListener('change', function () { refreshWeekSelects({ unit: el('ac-unit').value, week: el('ac-week-select').value }); });
     refreshPickers();
   }
 

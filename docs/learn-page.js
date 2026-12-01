@@ -66,10 +66,17 @@
     try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* ignore */ }
   }
 
+  // the group key of a grade name, built-in or added by the teacher (grades.js)
+  function groupForGrade(grade) {
+    return GROUP_FOR_GRADE[grade] || (window.GradeGroups && window.GradeGroups.keyFor(grade)) || null;
+  }
+
   /* The grade each view is on, as a grade name ('二年级'), or null. */
   function learnGrade() {
     var key = window.learnState && window.learnState.group;
     for (var g in GROUP_FOR_GRADE) if (GROUP_FOR_GRADE[g] === key) return g;
+    var added = window.GradeGroups ? window.GradeGroups.labelFor(key) : null;
+    if (added) return added;
     var group = window.findGroup ? window.findGroup(key) : null;
     return group ? window.detectGradeFromText(group.label) : null; // e.g. "二年级老师增字"
   }
@@ -92,7 +99,7 @@
       showView('view-write');
       window.renderWriteView();
     } else {
-      var key = from === 'weekly' ? GROUP_FOR_GRADE[window.writeGradeState.grade] : null;
+      var key = from === 'weekly' ? groupForGrade(window.writeGradeState.grade) : null;
       if (key && window.learnState.group !== key && !window.learnState.query) {
         window.learnState.group = key;
         window.populateGradeSeg();

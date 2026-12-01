@@ -76,7 +76,7 @@ app = replaceOnce(
 app = replaceOnce(
   app,
   '</body></html>',
-  ['store.js', 'ipad-bridge.js', 'desktop.js', 'desktop-ui.js', 'learn-page.js', 'add-chars.js', 'char-info.js', 'tracing-sheet.js', 'tracing-ui.js', 'tracing-sets.js', 'tag-tools.js', 'radical-table.js', 'card-tags.js', 'trash.js', 'card-view.js', 'print-pick.js', 'ipad-ui.js']
+  ['store.js', 'ipad-bridge.js', 'desktop.js', 'desktop-ui.js', 'learn-page.js', 'add-chars.js', 'grades.js', 'char-info.js', 'tracing-sheet.js', 'tracing-ui.js', 'tracing-sets.js', 'tag-tools.js', 'radical-table.js', 'card-tags.js', 'trash.js', 'card-view.js', 'print-pick.js', 'ipad-ui.js']
     .map(function (f) { return '<script src="' + f + '"></script>\n'; }).join('') + '</body></html>',
   '</body></html>'
 );
@@ -87,7 +87,7 @@ fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
 
 fs.writeFileSync(path.join(OUT, 'app.html'), app);
 fs.writeFileSync(path.join(OUT, 'web-template.html'), template); // for 导出数据文件
-['desktop.js', 'desktop-ui.js', 'learn-page.js', 'add-chars.js', 'char-info.js', 'tracing-sheet.js', 'tracing-ui.js', 'tracing-sets.js', 'tag-tools.js', 'radical-table.js', 'card-tags.js', 'trash.js', 'card-view.js', 'print-pick.js'].forEach(function (f) {
+['desktop.js', 'desktop-ui.js', 'learn-page.js', 'add-chars.js', 'grades.js', 'char-info.js', 'tracing-sheet.js', 'tracing-ui.js', 'tracing-sets.js', 'tag-tools.js', 'radical-table.js', 'card-tags.js', 'trash.js', 'card-view.js', 'print-pick.js'].forEach(function (f) {
   fs.copyFileSync(path.join(DESKTOP, 'app', f), path.join(OUT, f));
 });
 fs.readdirSync(path.join(DESKTOP, 'app', 'fonts')).forEach(function (f) {

@@ -47,6 +47,8 @@
   var UNSORTED = '__unsorted__';
   var RADICALS = '__radicals__';
   var GRADE_KEYS = ['g1', 'g2', 'g3', 'g4'];
+  // the 年级 the teacher added (grades.js) count as grades too
+  function isGradeKey(k) { return GRADE_KEYS.indexOf(k) >= 0 || !!(W.GradeGroups && W.GradeGroups.isKey(k)); }
   var VIEW_KEY = 'hanzi_radical_view';
   var TOP_KEY = 'hanzi_radical_top';
   var HAN = /[㐀-䶿一-鿿豈-﫿⺀-⿕]/;
@@ -152,7 +154,7 @@
   /* The 类 shown now, or null (a grade, or the overview). */
   function currentTag() {
     var key = W.learnState && W.learnState.group;
-    if (!key || key === RADICALS || GRADE_KEYS.indexOf(key) >= 0) return null;
+    if (!key || key === RADICALS || isGradeKey(key)) return null;
     return findSection(key);
   }
   function inRadicals() {
@@ -166,7 +168,7 @@
     var seg = el('learn-grade-seg');
     if (!seg) return r;
     seg.querySelectorAll('button[data-group]').forEach(function (b) {
-      if (GRADE_KEYS.indexOf(b.dataset.group) < 0) b.remove();
+      if (!isGradeKey(b.dataset.group)) b.remove();
     });
     if (anything()) {
       var btn = document.createElement('button');
