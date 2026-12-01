@@ -9,8 +9,8 @@
  * (those lists read GRADES, which this file adds the name to).
  *
  * It has no fixed character list, so its characters are the ones in its
- * weeks that no earlier grade already has (the built-in 一至四年级, or an
- * earlier added grade). A character is never in two grades.
+ * weeks, in teaching order. A character the teacher puts into a week here
+ * shows in this grade even if 一至四年级 already has it (it then shows in both).
  *
  * Data: OVERLAY.extraGrades = [{key: 'g5', label: '五年级'}, ...]. The page
  * drops fields it does not know when it loads, so this file reads them back
@@ -46,23 +46,12 @@
   }
   syncGrades();
 
-  // The characters first taught in this added 年级.
+  // The characters in this added 年级's weeks, in teaching order, each once.
   function charsOf(g) {
-    var labels = extra().map(function (x) { return x.label; });
-    var earlier = labels.slice(0, labels.indexOf(g.label));
-    var units = W.OVERLAY.writingUnits || [];
-    var taken = {};
-    units.forEach(function (u) {
-      if (earlier.indexOf(W.writeUnitGrade(u)) < 0) return;
-      (u.chars || []).forEach(function (c) { taken[c] = true; });
-    });
     var out = [];
-    units.forEach(function (u) {
+    (W.OVERLAY.writingUnits || []).forEach(function (u) {
       if (W.writeUnitGrade(u) !== g.label) return;
-      (u.chars || []).forEach(function (c) {
-        if (W.BASE_CHAR_SET[c] || taken[c] || out.indexOf(c) >= 0) return;
-        out.push(c);
-      });
+      (u.chars || []).forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); });
     });
     return out;
   }
