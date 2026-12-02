@@ -41,6 +41,7 @@
     var out = [];
     for (var i = 0; i < k; i++) {
       gradeChars(i).forEach(function (ch) {
+        if (W.PlaceHide && W.PlaceHide.isGradeHidden(W.GRADES[i], ch)) return; // taken out of this 年级 (place-hide.js)
         if (!seen[ch]) { seen[ch] = true; out.push(ch); }
       });
     }

@@ -65,7 +65,7 @@
       var raw = tag && tag.textContent.trim() ? JSON.parse(tag.textContent) : {};
       if (Array.isArray(raw.trash)) saved = raw.trash;
     } catch (e) { console.error('回收站读取失败', e); }
-    O().trash = (saved || []).filter(function (t) { return t && t.id && (t.kind === 'tag' || t.kind === 'week'); });
+    O().trash = (saved || []).filter(function (t) { return t && t.id && (t.kind === 'tag' || t.kind === 'week' || t.kind === 'grade'); });
   })();
 
   // Card marks that were already `true` when the app started: deleted before
@@ -232,13 +232,20 @@
       return { kind: '标签', what: e.group.label + '（' + e.chars.length + ' 个字）',
         where: (e.chars.join('') || '没有字') + (n ? '；连同 ' + n + ' 个老师加的新字：' + Object.keys(e.saved).join('、') : '') };
     }
+    if (e.kind === 'grade') {
+      return { kind: '年级', what: e.label + (e.built ? '（一至四年级，全部字已隐藏）' : ''),
+        where: e.built ? '全部生字和每周生字里不再显示；“恢复”后字回到原来的位置'
+          : (e.weeks ? '它的 ' + e.weeks + ' 个周也在回收站里，要一起恢复' : '年级名会加回去') };
+    }
     return { kind: '一周', what: weekName(e.unit), where: '每周生字：' + ((e.unit.chars || []).join('') || '没有字') };
   }
 
   function restoreEntry(e) {
     if (e.kind === 'card') restoreCards(e);
     else {
-      if (e.kind === 'tag') restoreTag(e); else restoreWeek(e);
+      if (e.kind === 'tag') restoreTag(e);
+      else if (e.kind === 'grade') { if (W.PlaceHide) W.PlaceHide.restoreGrade(e); }
+      else restoreWeek(e);
       O().trash = list().filter(function (x) { return x.id !== e.id; });
     }
     redrawPage();

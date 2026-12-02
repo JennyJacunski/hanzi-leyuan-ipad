@@ -51,7 +51,10 @@
     var out = [];
     (W.OVERLAY.writingUnits || []).forEach(function (u) {
       if (W.writeUnitGrade(u) !== g.label) return;
-      (u.chars || []).forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); });
+      (u.chars || []).forEach(function (c) {
+        if (W.PlaceHide && W.PlaceHide.isWeekHidden(u, c)) return; // taken out of this week (place-hide.js)
+        if (out.indexOf(c) < 0) out.push(c);
+      });
     });
     return out;
   }

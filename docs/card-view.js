@@ -134,7 +134,7 @@
     el('cv-student').style.display = 'flex';
     var teacher = !!W.teacherMode;
     el('cv-teacher').style.display = teacher ? 'flex' : 'none';
-    var onPage = teacher && !inWeek && !!W.CardTags && !!W.CardTags.pageKind();
+    var onPage = teacher && !!W.CardTags && !!W.CardTags.pageKind();
     el('cv-remove').style.display = onPage ? '' : 'none';
   }
 
