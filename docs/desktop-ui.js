@@ -16,6 +16,7 @@
  *   7. the name on the page is 汉字乐园
  *   8. 导出 / 导入 / 修改密码 live in the 文件 menu of the menu bar, not as
  *      buttons at the top of the teacher tools
+ *   9. the 测试 tab sits before 🔍 搜索 (2026-12-03)
  * It must not: change what any feature does. It only hides, folds and moves
  * parts of the page, and calls the page's own functions and buttons.
  *
@@ -26,6 +27,14 @@
   if (!desktop) return;
 
   var APP_TITLE = '汉字乐园';
+
+  /* ---- 9. the 测试 tab before 搜索 ---------------------------------------- */
+  (function moveTestTab() {
+    var bar = document.querySelector('.tabbar');
+    var test = bar && bar.querySelector('button[data-tab="test"]');
+    var search = bar && bar.querySelector('button[data-tab="search"]');
+    if (test && search) bar.insertBefore(test, search);
+  })();
 
   /* ---- 5. always start in student mode ---------------------------------
      The page remembers teacher mode in localStorage, so it survived closing
