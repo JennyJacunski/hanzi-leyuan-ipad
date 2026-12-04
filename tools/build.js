@@ -12,7 +12,7 @@
  *   app/web-template.html   the page itself, with EMPTY teacher data
  *                           (made by the desktop's tools/prepare-web.js)
  *   app/desktop.js, app/desktop-ui.js, app/learn-page.js, app/add-chars.js   the desktop patches
- *   app/char-info.js, app/tracing-sheet.js, app/tracing-ui.js, app/tracing-sets.js, app/tag-tools.js, app/radical-table.js, app/card-tags.js, app/trash.js, app/card-view.js, app/print-pick.js, app/test-scope.js, app/place-hide.js, app/toc-units.js   描红练习 and the 测试范围
+ *   app/char-info.js, app/tracing-sheet.js, app/tracing-ui.js, app/tracing-sets.js, app/tag-tools.js, app/radical-table.js, app/card-tags.js, app/trash.js, app/card-view.js, app/print-pick.js, app/test-scope.js, app/place-hide.js, app/toc-units.js, app/char-count.js   描红练习 and the 测试范围
  *   app/fonts/*             title font and pinyin font
  *   build/icon.png          the app icon (1024 px)
  * Added from src/: the start-up page, the iPad bridge and interface changes,
@@ -76,7 +76,7 @@ app = replaceOnce(
 app = replaceOnce(
   app,
   '</body></html>',
-  ['store.js', 'ipad-bridge.js', 'desktop.js', 'desktop-ui.js', 'learn-page.js', 'add-chars.js', 'grades.js', 'test-scope.js', 'char-info.js', 'tracing-sheet.js', 'tracing-ui.js', 'tracing-sets.js', 'tag-tools.js', 'radical-table.js', 'card-tags.js', 'trash.js', 'card-view.js', 'print-pick.js', 'place-hide.js', 'toc-units.js', 'ipad-ui.js']
+  ['store.js', 'ipad-bridge.js', 'desktop.js', 'desktop-ui.js', 'learn-page.js', 'add-chars.js', 'grades.js', 'test-scope.js', 'char-info.js', 'tracing-sheet.js', 'tracing-ui.js', 'tracing-sets.js', 'tag-tools.js', 'radical-table.js', 'card-tags.js', 'trash.js', 'card-view.js', 'print-pick.js', 'place-hide.js', 'toc-units.js', 'char-count.js', 'ipad-ui.js']
     .map(function (f) { return '<script src="' + f + '"></script>\n'; }).join('') + '</body></html>',
   '</body></html>'
 );
@@ -87,7 +87,7 @@ fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
 
 fs.writeFileSync(path.join(OUT, 'app.html'), app);
 fs.writeFileSync(path.join(OUT, 'web-template.html'), template); // for 导出数据文件
-['desktop.js', 'desktop-ui.js', 'learn-page.js', 'add-chars.js', 'grades.js', 'test-scope.js', 'char-info.js', 'tracing-sheet.js', 'tracing-ui.js', 'tracing-sets.js', 'tag-tools.js', 'radical-table.js', 'card-tags.js', 'trash.js', 'card-view.js', 'print-pick.js', 'place-hide.js', 'toc-units.js'].forEach(function (f) {
+['desktop.js', 'desktop-ui.js', 'learn-page.js', 'add-chars.js', 'grades.js', 'test-scope.js', 'char-info.js', 'tracing-sheet.js', 'tracing-ui.js', 'tracing-sets.js', 'tag-tools.js', 'radical-table.js', 'card-tags.js', 'trash.js', 'card-view.js', 'print-pick.js', 'place-hide.js', 'toc-units.js', 'char-count.js'].forEach(function (f) {
   fs.copyFileSync(path.join(DESKTOP, 'app', f), path.join(OUT, f));
 });
 fs.readdirSync(path.join(DESKTOP, 'app', 'fonts')).forEach(function (f) {
