@@ -42,6 +42,16 @@
     window.setSaveState(res && res.ok ? savedText(res) : '保存失败：' + ((res && res.error) || '未知错误'));
   };
 
+  /* The page saves a little after the last change: its own queueSave waits
+     0.6 s. Here the wait is 0.1 s, so a change reaches the data file almost at
+     once. A change inside the wait only moves the save on, as before. */
+  var SAVE_WAIT_MS = 100;
+  window.queueSave = function () {
+    window.setSaveState('保存中…');
+    if (window.saveTimer) clearTimeout(window.saveTimer);
+    window.saveTimer = setTimeout(window.triggerSave, SAVE_WAIT_MS);
+  };
+
   /* The page asks this when the window is about to close; "yes" blocks the
      close. Here a pending change is written out on the spot (a save that
      finishes before it returns), so closing right after an edit loses
