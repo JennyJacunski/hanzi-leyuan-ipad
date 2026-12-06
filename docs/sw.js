@@ -12,7 +12,7 @@
  * install the new files the next time the app is opened with internet; the
  * time after that, the new version is what opens.
  */
-var VERSION = "dd1c5f5ab3b8";
+var VERSION = "bccb9d2fb225";
 var FILES = ["./","add-chars.js","app.html","card-tags.js","card-view.js","char-count.js","char-info.js","desktop-ui.js","desktop.js","fonts/DidactGothic-Regular.ttf","fonts/OFL-DidactGothic.txt","fonts/OFL.txt","fonts/ZCOOLKuaiLe-Regular.ttf","grades.js","icon-180.png","icon-192.png","icon-512.png","index.html","ipad-bridge.js","ipad-ui.js","learn-page.js","loader.js","manifest.webmanifest","place-hide.js","print-pick.js","radical-table.js","store.js","tag-tools.js","test-scope.js","toc-units.js","tracing-sets.js","tracing-sheet.js","tracing-ui.js","trash.js","web-template.html"];
 var APP_CACHE = 'hanzi-app-' + VERSION;
 var STROKE_CACHE = 'hanzi-strokes';

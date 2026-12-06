@@ -88,7 +88,7 @@ async function run() {
   await waitForApp(page);
   let s = await summary(page);
   check('第一次打开：没有老师数据，显示欢迎卡片', s.welcome && s.lessons === 0, s);
-  check('保存状态写的是 iPad', s.save === '已保存到这台 iPad', s.save);
+  check('保存状态写的是 iPad（后面可以有保存时间）', /^已保存到这台 iPad( · \d{2}:\d{2})?$/.test(s.save), s.save);
   const engine = await page.evaluate(function () { return navigator.userAgent; });
   info('浏览器', engine);
   await page.screenshot({ path: path.join(OUT, '1-first-start.png') });
@@ -117,7 +117,7 @@ async function run() {
 
   /* 4. a teacher's change is saved */
   await page.evaluate(function () { window.OVERLAY.quizPrompts.__ipad_check = 'ok'; window.queueSave(); });
-  await page.waitForFunction(function () { return document.getElementById('teacher-save-state').textContent === '已保存到这台 iPad'; }, null, { timeout: 10000 });
+  await page.waitForFunction(function () { return /^已保存到这台 iPad( · \d{2}:\d{2})?$/.test(document.getElementById('teacher-save-state').textContent); }, null, { timeout: 10000 });
   await page.reload();
   await waitForApp(page);
   const kept = await page.evaluate(function () { return window.OVERLAY.quizPrompts.__ipad_check; });

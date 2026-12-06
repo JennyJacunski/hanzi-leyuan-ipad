@@ -22,6 +22,15 @@
 
   function overlayText() { return JSON.stringify(window.OVERLAY); }
 
+  /* "已保存到这台电脑 · 16:40" — the time of the save, and a warning when the
+     copy in the project folder could not be written (the save itself worked). */
+  function savedText(res) {
+    var t = new Date();
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    var text = SAVED_TEXT + ' · ' + pad(t.getHours()) + ':' + pad(t.getMinutes());
+    return res.mirrorError ? text + '（项目副本没有写入：' + res.mirrorError + '）' : text;
+  }
+
   /* ---- 1. saving: to the data file instead of the browser's storage ----- */
   window.doSave = async function () {
     var res;
@@ -30,7 +39,7 @@
     } catch (e) {
       res = { ok: false, error: String(e && e.message ? e.message : e) };
     }
-    window.setSaveState(res && res.ok ? SAVED_TEXT : '保存失败：' + ((res && res.error) || '未知错误'));
+    window.setSaveState(res && res.ok ? savedText(res) : '保存失败：' + ((res && res.error) || '未知错误'));
   };
 
   /* The page asks this when the window is about to close; "yes" blocks the

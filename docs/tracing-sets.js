@@ -75,6 +75,7 @@
     '#tset-radical-panel{margin-top:8px;padding:10px;border-radius:12px;background:var(--paper,#eaf7ff);}' +
     '#tset-radicals{display:flex;flex-wrap:wrap;gap:6px;}' +
     '#tset-radicals button{font-size:15px;}' +
+    '.tset-keep-row{margin:10px 0;}' +
     '#tset-radicals button.active{outline:2px solid var(--seal,#e8553d);}' +
     '#tset-radical-result .chip{cursor:pointer;font-size:20px;padding:4px 10px;}' +
     '#tset-radical-result h4{margin:10px 0 4px;font-size:14px;}' +
@@ -109,11 +110,13 @@
     s.hidden = false;
     s.innerHTML = '<div class="toc-unit">' +
       '<div class="tset-head"><h3 class="toc-unit-title brush">✏️ 自选描红练习</h3>' +
-      (window.teacherMode ? '<button class="btn tiny" id="tset-new" type="button">＋ 新建自选描红练习</button>' : '') + '</div>' +
+      (window.teacherMode ? '<button class="btn tiny" id="tset-oneoff" type="button">🖋 生成描红</button> ' +
+        '<button class="btn tiny" id="tset-new" type="button">＋ 新建自选描红练习</button>' : '') + '</div>' +
       '<div class="toc-sub-list">' + (list.length ? list.map(rowHtml).join('')
         : '<div class="empty-msg">还没有自选描红练习。点“＋ 新建自选描红练习”，可以自己选字、加注释。</div>') + '</div></div>';
   }
   function onSectionClick(e) {
+    if (e.target.closest('#tset-oneoff')) { openEditor(null, true); return; }
     if (e.target.closest('#tset-new')) { openEditor(null); return; }
     var ed = e.target.closest('[data-tset-edit]');
     if (ed) { openEditor(findSet(ed.dataset.tsetEdit)); return; }
@@ -229,6 +232,7 @@
   }
 
   var draft = null;   // the set being made or changed: a copy, saved only with 保存
+  var oneOffMode = false; // the editor is making 🖋 生成描红 pages (kept only if ticked)
   var overlayEl = null;
   var radicalForms = null, showRare = false;
 
@@ -257,6 +261,7 @@
         '<label class="tset-label" for="tset-note">老师的注释（印在每一页的上方）</label>' +
         '<textarea id="tset-note" placeholder="例如：这些都是常见的走之旁的字，注意走之旁最后一笔要写得平而长。"></textarea>' +
         '<span class="t-status" id="tset-status"></span>' +
+        '<label class="tset-keep-row" id="tset-keep-row" hidden><input type="checkbox" id="tset-keep"> 保存为自选描红练习（以后可以再用）</label>' +
         '<div class="modal-actions">' +
           '<button class="btn" id="tset-cancel" type="button">取消</button>' +
           '<button class="btn primary" id="tset-save" type="button">💾 保存</button>' +
@@ -269,7 +274,7 @@
 
     el('tset-close').addEventListener('click', closeEditor);
     el('tset-cancel').addEventListener('click', closeEditor);
-    el('tset-save').addEventListener('click', saveEditor);
+    el('tset-save').addEventListener('click', function () { if (oneOffMode) generateOneOff(); else saveEditor(); });
     el('tset-add-btn').addEventListener('click', addTyped);
     el('tset-add').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addTyped(); } });
     el('tset-radical-btn').addEventListener('click', function () { el('tset-radical-panel').hidden = !el('tset-radical-panel').hidden; });
@@ -352,13 +357,17 @@
     el('tset-radical-result').innerHTML = html;
   }
 
-  function openEditor(set) {
+  function openEditor(set, oneOff) {
     if (!window.teacherMode) return;
     if (!overlayEl) buildEditor();
+    oneOffMode = !!oneOff && !set;
     draft = set ? JSON.parse(JSON.stringify(set)) : { id: 'tset' + Date.now(), title: '', note: '', chars: [], extra: {} };
     draft.chars = draft.chars || [];
     draft.extra = draft.extra || {};
-    el('tset-editor-title').textContent = set ? '✏️ 修改自选描红练习' : '✏️ 新建自选描红练习';
+    el('tset-editor-title').textContent = oneOffMode ? '🖋 生成描红' : set ? '✏️ 修改自选描红练习' : '✏️ 新建自选描红练习';
+    el('tset-save').textContent = oneOffMode ? '🖋 生成描红' : '💾 保存';
+    el('tset-keep-row').hidden = !oneOffMode;
+    el('tset-keep').checked = false;
     el('tset-title').value = draft.title || '';
     el('tset-note').value = draft.note || '';
     el('tset-add').value = '';
@@ -373,13 +382,14 @@
   }
   function closeEditor() { if (overlayEl) overlayEl.classList.remove('active'); draft = null; }
 
-  function saveEditor() {
+  /* Reads the editor into the draft. needTitle: a saved set needs a title; a one-off does not. */
+  function readDraft(needTitle) {
     // Whatever is still typed in the 字 box counts too.
     if (hanChars(el('tset-add').value).length) addTyped();
     draft.title = el('tset-title').value.trim();
     draft.note = el('tset-note').value.trim();
-    if (!draft.title) { setStatus('请填写标题。', true); el('tset-title').focus(); return; }
-    if (!draft.chars.length) { setStatus('请至少加入一个字。', true); return; }
+    if (needTitle && !draft.title) { setStatus('请填写标题。', true); el('tset-title').focus(); return false; }
+    if (!draft.chars.length) { setStatus('请至少加入一个字。', true); return false; }
     // Keep pinyin/words only for characters outside the character list that are still in the set,
     // and store the automatic pinyin so the printed page does not depend on it later.
     var extra = {};
@@ -389,6 +399,10 @@
       extra[ch] = { pinyin: own.pinyin || window.autoPinyin(ch) || '', words: (own.words || []).slice(0, 6) };
     });
     draft.extra = extra;
+    return true;
+  }
+  /* Puts the draft into the saved list, then closes the editor. */
+  function commitDraft() {
     var list = sets(), i = -1;
     list.forEach(function (s, k) { if (s.id === draft.id) i = k; });
     if (i >= 0) list[i] = draft; else list.push(draft);
@@ -398,6 +412,17 @@
     if (openSetId === saved.id && !el('write-reader').hidden) openSet(saved);
     else renderSection();
   }
+  function saveEditor() {
+    if (readDraft(true)) commitDraft();
+  }
+  /* 🖋 生成描红: pages now. The set is kept only if the box is ticked. */
+  function generateOneOff() {
+    var keep = el('tset-keep').checked;
+    if (!readDraft(keep)) return;
+    var source = { chars: draft.chars.slice(), heading: draft.title || '自选描红', note: draft.note || '', extra: draft.extra };
+    if (keep) commitDraft(); else closeEditor();
+    window.TracingUI.open(source);
+  }
 
   /* ---- start-up --------------------------------------------------------------- */
   document.addEventListener('DOMContentLoaded', function () {
@@ -406,5 +431,5 @@
   });
 
   // For the automatic check.
-  window.TracingSets = { list: sets, open: function (id) { openSet(findSet(id)); }, edit: function (id) { openEditor(id ? findSet(id) : null); }, source: function (id) { return sourceFor(findSet(id)); } };
+  window.TracingSets = { list: sets, open: function (id) { openSet(findSet(id)); }, edit: function (id) { openEditor(id ? findSet(id) : null); }, oneOff: function () { openEditor(null, true); }, source: function (id) { return sourceFor(findSet(id)); } };
 })();
