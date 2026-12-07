@@ -75,6 +75,9 @@ button:focus-visible, input:focus-visible, .char-card:focus-visible{outline:2.5p
 .app-title .logo::after{content:"";position:absolute;inset:4px;border:1px solid rgba(255,249,240,.55);border-radius:5px;pointer-events:none;}
 .app-title h1{font-size:21px;letter-spacing:.02em;}
 .app-title p{margin:2px 0 0;font-size:12.5px;color:var(--ink-soft);}
+.app-title .grades-line{margin:2px 0 0;font-size:13px;color:var(--ink);}
+.app-title .feature-chips{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;}
+.app-title .feature-chips span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--ink);background:var(--panel);}
 
 .header-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
 
@@ -461,7 +464,8 @@ ruby.lesson-char.marked:hover{background:#ffe873;}
       <div class="logo">字</div>
       <div>
         <h1 class="brush">汉字学习测试小程序</h1>
-        <p>一 · 二 · 三 · 四年级生字表 — 拼音 · 笔顺 · 组词 · 测试</p>
+        <p class="grades-line">一，二，三，四，五年级生字表</p>
+        <div class="feature-chips"><span>拼音</span><span>笔顺</span><span>组词</span><span>测试</span><span>成语趣味故事</span></div>
       </div>
     </div>
     <div class="header-right">
